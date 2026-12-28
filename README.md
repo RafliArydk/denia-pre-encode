@@ -53,4 +53,4 @@ Without those headers, denia automatically falls back to single-thread mode. On 
 
 ## License
 
-[MIT](./LICENSE) © 2026 y7viez
+[MIT](./LICENSE) © 2026 Rafli Aryadika
