@@ -1,7 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 
-export type PlatformId = 'tiktok' | 'instagram';
+export type PlatformId = 'tiktok' | 'instagram' | 'instagram_feed';
 export type FrameRateCap = 30 | 60;
 
 export interface PlatformPreset {
@@ -46,7 +46,7 @@ export const PLATFORM_PRESETS: Record<PlatformId, PlatformPreset> = {
     id: 'tiktok',
     label: 'TikTok',
     shortTag: 'tiktok',
-    maxRateMbps: { 30: 12, 60: 16 },
+    maxRateMbps: { 30: 16, 60: 20 },
     audioBitrate: '192k',
     audioSampleRate: 48000,
   },
@@ -54,7 +54,15 @@ export const PLATFORM_PRESETS: Record<PlatformId, PlatformPreset> = {
     id: 'instagram',
     label: 'Instagram Reels',
     shortTag: 'ig',
-    maxRateMbps: { 30: 10, 60: 14 },
+    maxRateMbps: { 30: 14, 60: 18 },
+    audioBitrate: '192k',
+    audioSampleRate: 48000,
+  },
+  instagram_feed: {
+    id: 'instagram_feed',
+    label: 'Instagram Feed',
+    shortTag: 'ig-feed',
+    maxRateMbps: { 30: 14, 60: 18 },
     audioBitrate: '192k',
     audioSampleRate: 48000,
   },
@@ -116,15 +124,16 @@ export function buildEncodeArgs(opts: EncodeOptions): string[] {
   const args: string[] = [
     '-i', opts.inputName,
     '-map', '0:v:0',
-    // Preserve source dimensions; only round odd pixel counts down by 1 for yuv420p.
-    '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+    // Normalize to a Full HD canvas while preserving aspect ratio; this upscales
+    // smaller sources and downscales larger ones for consistent playback delivery.
+    '-vf', 'scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2',
     '-c:v', 'libx264',
     '-profile:v', 'high',
     '-level:v', '4.2',
     '-pix_fmt', 'yuv420p',
-    // shortcut: fast + CRF 16 capped by maxrate/bufsize for sharp universal WASM encoding; upgrade if users want slower archival mode.
+    // Keep encoding responsive while giving detailed footage more bitrate headroom.
     '-preset', 'fast',
-    '-crf', '16',
+    '-crf', '14',
     '-maxrate', `${maxRate}M`,
     '-bufsize', `${bufSize}M`,
     // Cap frame rate downward only; lower-fps sources keep their original rate.

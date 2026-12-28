@@ -21,7 +21,7 @@ The maximum frame rate (**30 fps** or **60 fps**) allowed for a **Prepared Outpu
 _Avoid_: Forced fps, target fps
 
 **Original Dimensions**:
-The rule that a **Prepared Output** preserves the **Source Video**'s width, height, and aspect ratio with no resizing, padding, or cropping. Only odd pixel dimensions are rounded down by one pixel when required by the output codec.
+The rule that a **Prepared Output** fits within a `1920 × 1920` canvas while preserving the **Source Video**'s aspect ratio, without padding or cropping. Smaller sources are upscaled and larger sources are downscaled; odd output dimensions are rounded down for `yuv420p` compatibility.
 _Avoid_: Smart crop, letterbox pad, 9:16 resize
 
 **Prepared Output**:

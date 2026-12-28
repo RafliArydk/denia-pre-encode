@@ -49,7 +49,7 @@ app.innerHTML = `
           <span class="seal" title="Prepare · Order" aria-hidden="true">整</span>
         </div>
         <p class="tagline">
-          Quiet local pre-encoding for TikTok and Instagram Reels. Your file never leaves this device.
+          Quiet local pre-encoding for TikTok and Instagram. Your file never leaves this device.
         </p>
       </div>
 
@@ -128,6 +128,7 @@ app.innerHTML = `
             <span class="t-tabs-pill" aria-hidden="true"></span>
             <button type="button" class="t-tab" role="tab" data-platform="tiktok" aria-selected="true">TikTok</button>
             <button type="button" class="t-tab" role="tab" data-platform="instagram" aria-selected="false">Instagram Reels</button>
+            <button type="button" class="t-tab" role="tab" data-platform="instagram_feed" aria-selected="false">IG Feed</button>
           </div>
         </div>
 

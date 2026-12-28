@@ -5,8 +5,9 @@ All processing runs locally in the browser with `ffmpeg.wasm` — your video nev
 
 ## What it does
 
-- **Optimal Pre-Encode**: Re-encodes video to H.264 High (`yuv420p`, `BT.709`, `+faststart`, `AAC 192 kbps @ 48 kHz`) tuned to each platform's ingest sweet spot.
-- **Original Dimensions Preserved**: No resizing, cropping, or padding (only odd pixel counts are rounded down by 1 px for `yuv420p`).
+- **High-Quality Pre-Encode**: Re-encodes video to H.264 High (`CRF 14`, `yuv420p`, `BT.709`, `+faststart`, `AAC 192 kbps @ 48 kHz`) with more bitrate headroom for detailed footage before platform re-encoding.
+- **Instagram Feed**: Adds a dedicated feed preset while preserving the source aspect ratio, with no crop. Instagram may show different framing in its feed preview depending on the post layout.
+- **Consistent Full HD Output**: Fits video within a `1920 × 1920` canvas while preserving aspect ratio, producing up to `1080 × 1920` for portrait and `1920 × 1080` for landscape. Smaller sources are upscaled; larger sources are downscaled.
 - **Frame-Rate Cap**: Caps frame rate downward with `-fpsmax` (`30 fps` or `60 fps`); lower-fps sources keep their original frame rate.
 - **Multi-Thread With Fallback**: Uses `@ffmpeg/core-mt` when cross-origin isolation (`COOP`/`COEP`) is available and falls back to single-thread automatically.
 - **Large-File Notice**: Displays a non-blocking warning for files over `100 MB`.
@@ -16,8 +17,9 @@ All processing runs locally in the browser with `ffmpeg.wasm` — your video nev
 
 | Platform | 30 fps Cap | 60 fps Cap | Audio |
 | --- | --- | --- | --- |
-| **TikTok** | max `12 Mbps` | max `16 Mbps` | AAC `192 kbps` · `48 kHz` |
-| **Instagram Reels** | max `10 Mbps` | max `14 Mbps` | AAC `192 kbps` · `48 kHz` |
+| **TikTok** | max `16 Mbps` | max `20 Mbps` | AAC `192 kbps` · `48 kHz` |
+| **Instagram Reels** | max `14 Mbps` | max `18 Mbps` | AAC `192 kbps` · `48 kHz` |
+| **Instagram Feed** | max `14 Mbps` | max `18 Mbps` | AAC `192 kbps` · `48 kHz` |
 
 ## Development
 

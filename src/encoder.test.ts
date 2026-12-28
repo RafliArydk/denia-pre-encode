@@ -10,7 +10,7 @@ import {
 } from './encoder.ts';
 
 describe('buildEncodeArgs', () => {
-  it('preserves source dimensions and uses -fpsmax without upscaling -r', () => {
+  it('normalizes output to a Full HD canvas and uses -fpsmax without forcing -r', () => {
     const args = buildEncodeArgs({
       platform: 'tiktok',
       maxFps: 60,
@@ -18,9 +18,9 @@ describe('buildEncodeArgs', () => {
       outputName: 'out.mp4',
     });
 
-    assert.ok(args.includes('scale=trunc(iw/2)*2:trunc(ih/2)*2'));
+    assert.ok(args.includes('scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2'));
     assert.ok(args.includes('fast'));
-    assert.ok(args.includes('16'));
+    assert.ok(args.includes('14'));
     assert.ok(!args.includes('-r'), 'must not force frame rate upward');
     const fpsMaxIndex = args.indexOf('-fpsmax');
     assert.ok(fpsMaxIndex !== -1, 'expected -fpsmax flag');
@@ -31,7 +31,7 @@ describe('buildEncodeArgs', () => {
     assert.ok(args.includes('48000'));
     assert.ok(args.includes('+faststart'));
     assert.ok(args.includes('bt709'));
-    assert.ok(args.includes('16M'));
+    assert.ok(args.includes('20M'));
   });
 
   it('uses Instagram Reels bitrate cap and 30 fps ceiling', () => {
@@ -44,7 +44,18 @@ describe('buildEncodeArgs', () => {
 
     const fpsMaxIndex = args.indexOf('-fpsmax');
     assert.equal(args[fpsMaxIndex + 1], '30');
-    assert.ok(args.includes('10M'));
+    assert.ok(args.includes('14M'));
+  });
+
+  it('keeps the source aspect ratio for Instagram Feed', () => {
+    const args = buildEncodeArgs({
+      platform: 'instagram_feed',
+      maxFps: 30,
+      inputName: 'input.mp4',
+      outputName: 'out.mp4',
+    });
+    assert.ok(args.includes('scale=1920:1920:force_original_aspect_ratio=decrease:force_divisible_by=2'));
+    assert.ok(!args.some((arg) => arg.includes('crop=')));
   });
 
   it('passes -threads when specified for WASM multi-thread mode', () => {
