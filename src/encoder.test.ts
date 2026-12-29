@@ -35,9 +35,9 @@ describe('buildEncodeArgs', () => {
     assert.ok(args.includes('20M'));
   });
 
-  it('uses Instagram Reels bitrate cap and 30 fps ceiling', () => {
+  it('uses Instagram bitrate cap and 30 fps ceiling', () => {
     const args = buildEncodeArgs({
-      platform: 'instagram_reels',
+      platform: 'instagram',
       maxFps: 30,
       inputName: 'input.mov',
       outputName: 'out.mp4',
@@ -48,9 +48,9 @@ describe('buildEncodeArgs', () => {
     assert.ok(args.includes('14M'));
   });
 
-  it('keeps the source aspect ratio for Instagram Feed', () => {
+  it('keeps the source aspect ratio for Instagram', () => {
     const args = buildEncodeArgs({
-      platform: 'instagram_feed',
+      platform: 'instagram',
       maxFps: 30,
       inputName: 'input.mp4',
       outputName: 'out.mp4',
@@ -116,7 +116,7 @@ describe('parseProbeLog', () => {
 describe('helpers', () => {
   it('builds safe output filenames', () => {
     assert.equal(buildOutputFileName('my summer clip.MOV', 'tiktok', 30), 'my-summer-clip-tiktok-30fps.mp4');
-    assert.equal(buildOutputFileName('reel (final).mp4', 'instagram_reels', 60), 'reel-final-ig-reels-60fps.mp4');
+    assert.equal(buildOutputFileName('reel (final).mp4', 'instagram', 60), 'reel-final-instagram-60fps.mp4');
   });
 
   it('formats bytes and durations', () => {

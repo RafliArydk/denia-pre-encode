@@ -129,16 +129,6 @@ app.innerHTML = `
           </div>
         </div>
 
-        <div class="control-row hidden" id="format-row">
-          <span class="control-label" id="format-label">Instagram Format</span>
-          <div class="t-tabs" id="format-tabs" role="tablist" aria-labelledby="format-label">
-            <span class="t-tabs-pill" aria-hidden="true"></span>
-            <button type="button" class="t-tab" role="tab" data-platform="instagram_story" aria-selected="false">Story</button>
-            <button type="button" class="t-tab" role="tab" data-platform="instagram_reels" aria-selected="true">Reels</button>
-            <button type="button" class="t-tab" role="tab" data-platform="instagram_feed" aria-selected="false">Feed</button>
-          </div>
-        </div>
-
         <div class="control-row">
           <span class="control-label" id="fps-label">Frame-Rate Cap</span>
           <div class="t-tabs" id="fps-tabs" role="tablist" aria-labelledby="fps-label">
@@ -268,7 +258,6 @@ const changeFileBtn = document.querySelector<HTMLButtonElement>('#change-file')!
 const sizeWarning = document.querySelector<HTMLDivElement>('#size-warning')!;
 const errorBanner = document.querySelector<HTMLDivElement>('#error-banner')!;
 const specLine = document.querySelector<HTMLParagraphElement>('#spec-line')!;
-const formatRow = document.querySelector<HTMLDivElement>('#format-row')!;
 const modeIndicator = document.querySelector<HTMLSpanElement>('#mode-indicator')!;
 const encodeBtn = document.querySelector<HTMLButtonElement>('#encode-btn')!;
 const cancelBtn = document.querySelector<HTMLButtonElement>('#cancel-btn')!;
@@ -434,14 +423,7 @@ function wireSlidingTabs(
 
 wireSlidingTabs('platform-tabs', (tab) => {
   const instagram = tab.dataset.platformGroup === 'instagram';
-  formatRow.classList.toggle('hidden', !instagram);
-  if (instagram && !state.platform.startsWith('instagram_')) state.platform = 'instagram_reels';
-  if (!instagram) state.platform = 'tiktok';
-  updateSpecLine();
-});
-
-wireSlidingTabs('format-tabs', (tab) => {
-  state.platform = tab.dataset.platform as PlatformId;
+  state.platform = instagram ? 'instagram' : 'tiktok';
   updateSpecLine();
 });
 

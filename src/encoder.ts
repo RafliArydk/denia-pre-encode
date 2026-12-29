@@ -1,7 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 
-export type PlatformId = 'tiktok' | 'instagram_story' | 'instagram_reels' | 'instagram_feed';
+export type PlatformId = 'tiktok' | 'instagram';
 export type FrameRateCap = 30 | 60;
 
 export interface PlatformPreset {
@@ -50,26 +50,10 @@ export const PLATFORM_PRESETS: Record<PlatformId, PlatformPreset> = {
     audioBitrate: '192k',
     audioSampleRate: 48000,
   },
-  instagram_story: {
-    id: 'instagram_story',
-    label: 'Instagram Story',
-    shortTag: 'ig-story',
-    maxRateMbps: { 30: 14, 60: 18 },
-    audioBitrate: '192k',
-    audioSampleRate: 48000,
-  },
-  instagram_reels: {
-    id: 'instagram_reels',
-    label: 'Instagram Reels',
-    shortTag: 'ig-reels',
-    maxRateMbps: { 30: 14, 60: 18 },
-    audioBitrate: '192k',
-    audioSampleRate: 48000,
-  },
-  instagram_feed: {
-    id: 'instagram_feed',
-    label: 'Instagram Feed',
-    shortTag: 'ig-feed',
+  instagram: {
+    id: 'instagram',
+    label: 'Instagram',
+    shortTag: 'instagram',
     maxRateMbps: { 30: 14, 60: 18 },
     audioBitrate: '192k',
     audioSampleRate: 48000,
