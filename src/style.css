@@ -833,6 +833,16 @@ input {
   margin-bottom: 20px;
 }
 
+.compare-wrap { margin-top: 14px; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.compare-panel { min-width: 0; padding: 8px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--video-bg); }
+.compare-panel-label { display: block; margin: 0 0 7px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
+.compare-video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: contain; background: #05050a; border-radius: 7px; }
+@media (max-width: 560px) { .compare-grid { grid-template-columns: 1fr; } .compare-video { aspect-ratio: 16 / 10; } }
+.upload-guide { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: 12px; color: var(--ink-soft); font-size: 13px; }
+.upload-guide summary { color: var(--ink); cursor: pointer; font-weight: 600; }
+.upload-guide p { margin: 10px 0 0; }
+
 .hidden {
   display: none !important;
 }

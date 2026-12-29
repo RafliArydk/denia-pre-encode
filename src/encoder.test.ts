@@ -30,13 +30,14 @@ describe('buildEncodeArgs', () => {
     assert.ok(args.includes('192k'));
     assert.ok(args.includes('48000'));
     assert.ok(args.includes('+faststart'));
+    assert.ok(args.includes('comment=@y7viez on tiktok'));
     assert.ok(args.includes('bt709'));
     assert.ok(args.includes('20M'));
   });
 
   it('uses Instagram Reels bitrate cap and 30 fps ceiling', () => {
     const args = buildEncodeArgs({
-      platform: 'instagram',
+      platform: 'instagram_reels',
       maxFps: 30,
       inputName: 'input.mov',
       outputName: 'out.mp4',
@@ -115,7 +116,7 @@ describe('parseProbeLog', () => {
 describe('helpers', () => {
   it('builds safe output filenames', () => {
     assert.equal(buildOutputFileName('my summer clip.MOV', 'tiktok', 30), 'my-summer-clip-tiktok-30fps.mp4');
-    assert.equal(buildOutputFileName('reel (final).mp4', 'instagram', 60), 'reel-final-ig-60fps.mp4');
+    assert.equal(buildOutputFileName('reel (final).mp4', 'instagram_reels', 60), 'reel-final-ig-reels-60fps.mp4');
   });
 
   it('formats bytes and durations', () => {

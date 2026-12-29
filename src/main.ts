@@ -3,6 +3,7 @@ import {
   LARGE_FILE_BYTES,
   PLATFORM_PRESETS,
   encodeVideo,
+  cancelActiveEncode,
   formatBytes,
   formatDuration,
   isMultiThreadSupported,
@@ -20,6 +21,7 @@ interface AppState {
   width: number;
   height: number;
   durationSec: number;
+  fps: number | null;
   platform: PlatformId;
   maxFps: FrameRateCap;
   busy: boolean;
@@ -32,6 +34,7 @@ const state: AppState = {
   width: 0,
   height: 0,
   durationSec: 0,
+  fps: null,
   platform: 'tiktok',
   maxFps: 30,
   busy: false,
@@ -126,9 +129,18 @@ app.innerHTML = `
           <span class="control-label" id="platform-label">Platform Preset</span>
           <div class="t-tabs" id="platform-tabs" role="tablist" aria-labelledby="platform-label">
             <span class="t-tabs-pill" aria-hidden="true"></span>
-            <button type="button" class="t-tab" role="tab" data-platform="tiktok" aria-selected="true">TikTok</button>
-            <button type="button" class="t-tab" role="tab" data-platform="instagram" aria-selected="false">Instagram Reels</button>
-            <button type="button" class="t-tab" role="tab" data-platform="instagram_feed" aria-selected="false">IG Feed</button>
+            <button type="button" class="t-tab" role="tab" data-platform-group="tiktok" aria-selected="true">TikTok</button>
+            <button type="button" class="t-tab" role="tab" data-platform-group="instagram" aria-selected="false">Instagram</button>
+          </div>
+        </div>
+
+        <div class="control-row hidden" id="format-row">
+          <span class="control-label" id="format-label">Instagram Format</span>
+          <div class="t-tabs" id="format-tabs" role="tablist" aria-labelledby="format-label">
+            <span class="t-tabs-pill" aria-hidden="true"></span>
+            <button type="button" class="t-tab" role="tab" data-platform="instagram_story" aria-selected="false">Story</button>
+            <button type="button" class="t-tab" role="tab" data-platform="instagram_reels" aria-selected="true">Reels</button>
+            <button type="button" class="t-tab" role="tab" data-platform="instagram_feed" aria-selected="false">Feed</button>
           </div>
         </div>
 
@@ -142,10 +154,12 @@ app.innerHTML = `
         </div>
 
         <p class="spec-line" id="spec-line"></p>
+        <p class="spec-line" id="size-estimate">Estimated output size appears after selecting a video.</p>
       </div>
 
       <div class="action-row">
         <button type="button" class="btn t-press" id="encode-btn" disabled>Prepare Video</button>
+        <button type="button" class="btn btn-ghost t-press hidden" id="cancel-btn">Cancel</button>
       </div>
 
       <div class="progress-block hidden" id="progress-block">
@@ -182,9 +196,31 @@ app.innerHTML = `
             <div class="stat-label">Dimensions</div>
             <div class="stat-value" id="stat-dims"></div>
           </div>
+          <div>
+            <div class="stat-label">Bitrate · FPS</div>
+            <div class="stat-value" id="stat-technical"></div>
+          </div>
         </div>
 
         <video class="preview-video" id="preview-video" controls playsinline></video>
+        <div class="compare-wrap">
+          <div class="compare-grid">
+            <div class="compare-panel">
+              <span class="compare-panel-label">Original</span>
+              <video class="compare-video" id="compare-before" muted playsinline controls></video>
+            </div>
+            <div class="compare-panel">
+              <span class="compare-panel-label">Prepared</span>
+              <video class="compare-video" id="compare-after" muted playsinline controls></video>
+            </div>
+          </div>
+        </div>
+        <details class="upload-guide">
+          <summary>After download: enable HD upload</summary>
+          <p><strong>TikTok:</strong> On the post screen, open More options and turn on Allow high-quality uploads / Upload HD if shown.</p>
+          <p><strong>Instagram:</strong> Profile → menu → Settings and privacy → Data usage and media quality → turn on Upload at highest quality.</p>
+          <p>Menu names can vary by app version and region.</p>
+        </details>
 
         <div class="action-row" style="margin-top: 0;">
           <a class="btn t-press" id="download-link" download>Download MP4</a>
@@ -232,8 +268,10 @@ const changeFileBtn = document.querySelector<HTMLButtonElement>('#change-file')!
 const sizeWarning = document.querySelector<HTMLDivElement>('#size-warning')!;
 const errorBanner = document.querySelector<HTMLDivElement>('#error-banner')!;
 const specLine = document.querySelector<HTMLParagraphElement>('#spec-line')!;
+const formatRow = document.querySelector<HTMLDivElement>('#format-row')!;
 const modeIndicator = document.querySelector<HTMLSpanElement>('#mode-indicator')!;
 const encodeBtn = document.querySelector<HTMLButtonElement>('#encode-btn')!;
+const cancelBtn = document.querySelector<HTMLButtonElement>('#cancel-btn')!;
 const progressBlock = document.querySelector<HTMLDivElement>('#progress-block')!;
 const progressStatus = document.querySelector<HTMLSpanElement>('#progress-status')!;
 const progressPct = document.querySelector<HTMLSpanElement>('#progress-pct')!;
@@ -245,7 +283,10 @@ const successCheck = document.querySelector<HTMLSpanElement>('#success-check')!;
 const statBefore = document.querySelector<HTMLDivElement>('#stat-before')!;
 const statAfter = document.querySelector<HTMLDivElement>('#stat-after')!;
 const statDims = document.querySelector<HTMLDivElement>('#stat-dims')!;
+const statTechnical = document.querySelector<HTMLDivElement>('#stat-technical')!;
 const previewVideo = document.querySelector<HTMLVideoElement>('#preview-video')!;
+const compareBefore = document.querySelector<HTMLVideoElement>('#compare-before')!;
+const compareAfter = document.querySelector<HTMLVideoElement>('#compare-after')!;
 const downloadLink = document.querySelector<HTMLAnchorElement>('#download-link')!;
 const resetBtn = document.querySelector<HTMLButtonElement>('#reset-btn')!;
 
@@ -336,13 +377,19 @@ async function selectFile(file: File): Promise<void> {
     state.width = meta.width;
     state.height = meta.height;
     state.durationSec = meta.durationSec;
+    state.fps = meta.fps;
     const dims = meta.width && meta.height ? `${meta.width}×${meta.height}` : 'original size';
     const dur = meta.durationSec > 0 ? formatDuration(meta.durationSec) : 'unknown length';
-    sourceMeta.textContent = `${dims} · ${dur} · ${formatBytes(file.size)}`;
+    sourceMeta.textContent = `${dims} · ${meta.fps ? `${meta.fps.toFixed(1)} fps` : 'FPS unavailable'} · ${dur} · ${formatBytes(file.size)}`;
+    const preset = PLATFORM_PRESETS[state.platform];
+    const estimateMb = meta.durationSec * (preset.maxRateMbps[state.maxFps] + 0.192) / 8;
+    document.querySelector<HTMLParagraphElement>('#size-estimate')!.textContent =
+      `Rough size estimate: up to about ${estimateMb.toFixed(0)} MB · actual size varies with content.`;
   } catch (err) {
     state.width = 0;
     state.height = 0;
     state.durationSec = 0;
+    state.fps = null;
     sourceMeta.textContent = formatBytes(file.size);
     setError(err instanceof Error ? err.message : 'Could not read video metadata.');
   }
@@ -386,6 +433,14 @@ function wireSlidingTabs(
 }
 
 wireSlidingTabs('platform-tabs', (tab) => {
+  const instagram = tab.dataset.platformGroup === 'instagram';
+  formatRow.classList.toggle('hidden', !instagram);
+  if (instagram && !state.platform.startsWith('instagram_')) state.platform = 'instagram_reels';
+  if (!instagram) state.platform = 'tiktok';
+  updateSpecLine();
+});
+
+wireSlidingTabs('format-tabs', (tab) => {
   state.platform = tab.dataset.platform as PlatformId;
   updateSpecLine();
 });
@@ -432,6 +487,8 @@ encodeBtn.addEventListener('click', async () => {
   if (!state.file || state.busy) return;
   state.busy = true;
   encodeBtn.disabled = true;
+  encodeBtn.textContent = 'Processing…';
+  cancelBtn.classList.remove('hidden');
   changeFileBtn.disabled = true;
   setError(null);
   revokePreviousResult();
@@ -457,8 +514,12 @@ encodeBtn.addEventListener('click', async () => {
     statAfter.textContent = formatBytes(result.sizeBytes);
     statDims.textContent =
       state.width && state.height ? `${state.width}×${state.height}` : 'Preserved';
+    const outputMbps = state.durationSec > 0 ? (result.sizeBytes * 8 / state.durationSec / 1_000_000) : 0;
+    statTechnical.textContent = `${outputMbps.toFixed(1)} Mbps · ${Math.min(state.fps ?? state.maxFps, state.maxFps).toFixed(1)} fps`;
 
     previewVideo.src = result.url;
+    compareBefore.src = URL.createObjectURL(state.file);
+    compareAfter.src = result.url;
     downloadLink.href = result.url;
     downloadLink.download = result.outputName;
 
@@ -467,13 +528,22 @@ encodeBtn.addEventListener('click', async () => {
     void successCheck.offsetWidth;
     successCheck.setAttribute('data-state', 'in');
   } catch (err) {
-    setError(err instanceof Error ? err.message : 'Encoding failed. Please try again.');
+    setError(err instanceof Error && /terminated|abort/i.test(err.message)
+      ? 'Encoding cancelled.'
+      : err instanceof Error ? err.message : 'Encoding failed. Please try again.');
     progressBlock.classList.add('hidden');
   } finally {
     state.busy = false;
     encodeBtn.disabled = !state.file;
+    encodeBtn.textContent = 'Prepare Video';
+    cancelBtn.classList.add('hidden');
     changeFileBtn.disabled = false;
   }
+});
+
+cancelBtn.addEventListener('click', () => {
+  if (!state.busy) return;
+  cancelActiveEncode();
 });
 
 resetBtn.addEventListener('click', () => {
@@ -485,5 +555,20 @@ resetBtn.addEventListener('click', () => {
   dropzone.classList.remove('hidden');
   setError(null);
   state.file = null;
+  compareBefore.removeAttribute('src');
+  compareAfter.removeAttribute('src');
+  compareBefore.load();
+  compareAfter.load();
   encodeBtn.disabled = true;
+});
+
+compareBefore.addEventListener('play', () => { compareAfter.currentTime = compareBefore.currentTime; void compareAfter.play(); });
+compareAfter.addEventListener('play', () => { compareBefore.currentTime = compareAfter.currentTime; void compareBefore.play(); });
+compareBefore.addEventListener('pause', () => compareAfter.pause());
+compareAfter.addEventListener('pause', () => compareBefore.pause());
+compareBefore.addEventListener('timeupdate', () => {
+  if (Math.abs(compareAfter.currentTime - compareBefore.currentTime) > 0.25) compareAfter.currentTime = compareBefore.currentTime;
+});
+compareAfter.addEventListener('timeupdate', () => {
+  if (Math.abs(compareBefore.currentTime - compareAfter.currentTime) > 0.25) compareBefore.currentTime = compareAfter.currentTime;
 });

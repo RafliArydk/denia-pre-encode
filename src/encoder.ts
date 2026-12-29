@@ -1,7 +1,7 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 
-export type PlatformId = 'tiktok' | 'instagram' | 'instagram_feed';
+export type PlatformId = 'tiktok' | 'instagram_story' | 'instagram_reels' | 'instagram_feed';
 export type FrameRateCap = 30 | 60;
 
 export interface PlatformPreset {
@@ -50,10 +50,18 @@ export const PLATFORM_PRESETS: Record<PlatformId, PlatformPreset> = {
     audioBitrate: '192k',
     audioSampleRate: 48000,
   },
-  instagram: {
-    id: 'instagram',
+  instagram_story: {
+    id: 'instagram_story',
+    label: 'Instagram Story',
+    shortTag: 'ig-story',
+    maxRateMbps: { 30: 14, 60: 18 },
+    audioBitrate: '192k',
+    audioSampleRate: 48000,
+  },
+  instagram_reels: {
+    id: 'instagram_reels',
     label: 'Instagram Reels',
-    shortTag: 'ig',
+    shortTag: 'ig-reels',
     maxRateMbps: { 30: 14, 60: 18 },
     audioBitrate: '192k',
     audioSampleRate: 48000,
@@ -142,6 +150,7 @@ export function buildEncodeArgs(opts: EncodeOptions): string[] {
     '-color_trc', 'bt709',
     '-colorspace', 'bt709',
     '-movflags', '+faststart',
+    '-metadata', 'comment=@y7viez on tiktok',
   ];
 
   if (opts.threads && opts.threads > 0) {
@@ -169,6 +178,7 @@ export async function readVideoDimensions(file: File): Promise<{
   width: number;
   height: number;
   durationSec: number;
+  fps: number | null;
 }> {
   const url = URL.createObjectURL(file);
   try {
@@ -177,11 +187,43 @@ export async function readVideoDimensions(file: File): Promise<{
       video.preload = 'metadata';
       video.muted = true;
       video.onloadedmetadata = () => {
-        resolve({
+        const result = {
           width: video.videoWidth || 0,
           height: video.videoHeight || 0,
           durationSec: Number.isFinite(video.duration) ? video.duration : 0,
-        });
+          fps: null,
+        };
+        const frameVideo = video as HTMLVideoElement & {
+          requestVideoFrameCallback?: (callback: (now: number) => void) => number;
+          cancelVideoFrameCallback?: (id: number) => void;
+        };
+        if (!frameVideo.requestVideoFrameCallback) { resolve(result); return; }
+        let frames = 0;
+        let first = 0;
+        let last = 0;
+        let callbackId = 0;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          if (callbackId) frameVideo.cancelVideoFrameCallback?.(callbackId);
+          frameVideo.pause();
+          result.fps = frames > 1 && last > first ? (frames - 1) * 1000 / (last - first) : null;
+          resolve(result);
+        };
+        const sample = (now: number) => {
+          if (!first) first = now;
+          last = now;
+          frames += 1;
+          if (now - first >= 650) { finish(); return; }
+          callbackId = frameVideo.requestVideoFrameCallback!(sample);
+        };
+        void video.play().then(() => {
+          callbackId = frameVideo.requestVideoFrameCallback!(sample);
+          setTimeout(() => {
+            finish();
+          }, 1400);
+        }).catch(() => resolve(result));
       };
       video.onerror = () => reject(new Error('Could not read video metadata. Try an MP4, MOV, or WebM file.'));
       video.src = url;
@@ -200,6 +242,13 @@ let cachedMultiThreaded = false;
 
 export function isMultiThreadSupported(): boolean {
   return typeof window !== 'undefined' && window.crossOriginIsolated === true && typeof SharedArrayBuffer !== 'undefined';
+}
+
+export function cancelActiveEncode(): void {
+  if (!cachedFfmpeg) return;
+  try { cachedFfmpeg.terminate(); } catch { /* encoder may already be stopped */ }
+  cachedFfmpeg = null;
+  cachedMultiThreaded = false;
 }
 
 export async function loadFfmpeg(

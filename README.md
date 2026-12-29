@@ -6,7 +6,7 @@ All processing runs locally in the browser with `ffmpeg.wasm` — your video nev
 ## What it does
 
 - **High-Quality Pre-Encode**: Re-encodes video to H.264 High (`CRF 14`, `yuv420p`, `BT.709`, `+faststart`, `AAC 192 kbps @ 48 kHz`) with more bitrate headroom for detailed footage before platform re-encoding.
-- **Instagram Feed**: Adds a dedicated feed preset while preserving the source aspect ratio, with no crop. Instagram may show different framing in its feed preview depending on the post layout.
+- **Post Formats**: Choose TikTok video or Instagram Story, Reels, and Feed. Every format preserves the source aspect ratio with no crop.
 - **Consistent Full HD Output**: Fits video within a `1920 × 1920` canvas while preserving aspect ratio, producing up to `1080 × 1920` for portrait and `1920 × 1080` for landscape. Smaller sources are upscaled; larger sources are downscaled.
 - **Frame-Rate Cap**: Caps frame rate downward with `-fpsmax` (`30 fps` or `60 fps`); lower-fps sources keep their original frame rate.
 - **Multi-Thread With Fallback**: Uses `@ffmpeg/core-mt` when cross-origin isolation (`COOP`/`COEP`) is available and falls back to single-thread automatically.
