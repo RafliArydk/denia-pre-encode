@@ -187,7 +187,7 @@ export async function readVideoDimensions(file: File): Promise<{
       video.preload = 'metadata';
       video.muted = true;
       video.onloadedmetadata = () => {
-        const result = {
+        const result: { width: number; height: number; durationSec: number; fps: number | null } = {
           width: video.videoWidth || 0,
           height: video.videoHeight || 0,
           durationSec: Number.isFinite(video.duration) ? video.duration : 0,
