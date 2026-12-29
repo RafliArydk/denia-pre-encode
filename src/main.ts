@@ -56,11 +56,6 @@ app.innerHTML = `
         </p>
       </div>
 
-      <footer class="colophon">
-        <p>Original dimensions preserved.</p>
-        <p>H.264 High · BT.709 · AAC 192 kbps</p>
-        <p class="colophon-jp" aria-hidden="true">静かに整える</p>
-      </footer>
     </aside>
 
     <section class="workspace" aria-label="Video preparation">
@@ -228,6 +223,11 @@ app.innerHTML = `
         </div>
       </div>
     </section>
+    <footer class="colophon">
+      <p>Original dimensions preserved.</p>
+      <p>H.264 High · BT.709 · AAC 192 kbps</p>
+      <p class="colophon-jp" aria-hidden="true">静かに整える</p>
+    </footer>
   </main>
 `;
 
